@@ -1,67 +1,76 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:myapp/theme/theme_provider.dart';
+import 'package:myapp/state/auth_state.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: SingleChildScrollView(
+    return Scaffold(
+      appBar: AppBar(title: const Text('Mi perfil')),
+      body: ListView(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            const SizedBox(height: 12),
-            const CircleAvatar(
-              radius: 48,
-              backgroundImage: NetworkImage(
-                'https://i.pravatar.cc/150?img=5', // avatar de prueba
+        children: [
+          Column(
+            children: [
+              const CircleAvatar(radius: 40, child: Icon(Icons.person, size: 40)),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: () => context.push('/profile/edit'),
+                icon: const Icon(Icons.edit),
+                label: const Text('Editar perfil'),
               ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Lucía Mendoza',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'lucia@example.com',
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: () {},
-              icon: const Icon(Icons.edit),
-              label: const Text('Editar perfil'),
-            ),
-            const SizedBox(height: 24),
-
-            // Datos rápidos
-            Card(
-              child: Column(
-                children: const [
+            ],
+          ),
+          const SizedBox(height: 16),
+          Consumer<AuthState>(
+            builder: (context, auth, _) {
+              final u = auth.user;
+              return Column(
+                children: [
                   ListTile(
-                    leading: Icon(Icons.badge),
-                    title: Text('Usuario'),
-                    subtitle: Text('@lucia'),
+                    leading: const Icon(Icons.badge_outlined),
+                    title: Text(u?.name ?? 'Sin nombre'),
+                    subtitle: Text(u?.username != null && u!.username!.isNotEmpty ? '@${u.username}' : u?.email ?? ''),
                   ),
-                  Divider(height: 0),
                   ListTile(
-                    leading: Icon(Icons.phone),
-                    title: Text('Teléfono'),
-                    subtitle: Text('+503 7000 0000'),
-                  ),
-                  Divider(height: 0),
-                  ListTile(
-                    leading: Icon(Icons.location_on),
-                    title: Text('Ciudad'),
-                    subtitle: Text('San Salvador'),
+                    leading: const Icon(Icons.cake_outlined),
+                    title: const Text('Cumpleaños'),
+                    subtitle: Text(
+                      u?.birthday != null
+                          ? '${u!.birthday!.day.toString().padLeft(2, '0')}/${u.birthday!.month.toString().padLeft(2, '0')}/${u.birthday!.year}'
+                          : 'No especificado',
+                    ),
                   ),
                 ],
-              ),
+              );
+            },
+          ),
+          const SizedBox(height: 8),
+          Consumer<ThemeProvider>(
+            builder: (context, themeProvider, _) => SwitchListTile.adaptive(
+              value: themeProvider.themeMode == ThemeMode.dark,
+              title: const Text('Modo oscuro'),
+              onChanged: (v) => themeProvider.toggleTheme(),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            onPressed: () async {
+              await context.read<AuthState>().logout();
+              if (context.mounted) context.go('/login');
+            },
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            icon: const Icon(Icons.logout),
+            label: const Text('Cerrar sesión'),
+          ),
+        ],
       ),
     );
   }

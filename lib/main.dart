@@ -1,12 +1,31 @@
 import 'package:flutter/material.dart';
-import 'package:evently/screens/event_exploration_screen.dart';
-import 'package:evently/screens/create_plan_screen.dart';
-import 'package:evently/screens/user_profile_screen.dart';
-import 'package:evently/screens/publish_event_screen.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:myapp/router/app_router.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:provider/provider.dart';
+import 'package:myapp/state/app_state.dart';
+import 'package:myapp/theme/theme_provider.dart';
+import 'package:myapp/state/auth_state.dart';
+import 'package:myapp/repositories/fake_auth_repository.dart';
+import 'package:myapp/repositories/auth_repository.dart';
+import 'package:myapp/state/events_state.dart';
 
-void main() {
-  runApp(const MyApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('es');
+  runApp(
+    MultiProvider(
+      providers: [
+  ChangeNotifierProvider(create: (_) => AppState()),
+  ChangeNotifierProvider(create: (_) => EventsState()),
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
+  Provider<IAuthRepository>(create: (_) => FakeAuthRepository()),
+  ChangeNotifierProvider(create: (ctx) => AuthState(ctx.read<IAuthRepository>())),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -14,71 +33,36 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    final themeProvider = context.watch<ThemeProvider>();
+
+    // Build base themes first, then apply GoogleFonts on those bases to keep correct contrast per brightness.
+    final lightBase = ThemeData(
+      useMaterial3: true,
+      colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+    );
+    final darkBase = ThemeData(
+      useMaterial3: true,
+      colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple, brightness: Brightness.dark),
+    );
+
+    return MaterialApp.router(
       title: 'Evently',
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        textTheme: GoogleFonts.latoTextTheme(Theme.of(context).textTheme),
+      theme: lightBase.copyWith(
+        textTheme: GoogleFonts.latoTextTheme(lightBase.textTheme),
       ),
-      home: const MyHomePage(),
+      darkTheme: darkBase.copyWith(
+        textTheme: GoogleFonts.latoTextTheme(darkBase.textTheme),
+      ),
+      themeMode: themeProvider.themeMode,
+      locale: const Locale('es'),
+      supportedLocales: const [Locale('es'), Locale('en')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      routerConfig: AppRouter.router,
     );
   }
 }
-
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key});
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _selectedIndex = 0;
-
-  static const List<Widget> _widgetOptions = <Widget>[
-    EventExplorationScreen(),
-    CreatePlanScreen(),
-    PublishEventScreen(),
-    UserProfileScreen(),
-  ];
-
-  void _onItemTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: _widgetOptions.elementAt(_selectedIndex),
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        items: const <BottomNavigationBarItem>[
-          BottomNavigationBarItem(
-            icon: Icon(Icons.explore),
-            label: 'Explore',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.add_circle_outline),
-            label: 'Create Plan',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.publish),
-            label: 'Publish Event',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person),
-            label: 'Profile',
-          ),
-        ],
-        currentIndex: _selectedIndex,
-        selectedItemColor: Colors.deepPurple,
-        unselectedItemColor: Colors.grey,
-        onTap: _onItemTapped,
-      ),
-    );
-  }
-}
+ 

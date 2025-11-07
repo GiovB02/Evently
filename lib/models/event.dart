@@ -5,6 +5,8 @@ class Event {
   final String location;
   final String description;
   final String imageUrl;
+  final String? category;
+  final String? ticketUrl;
 
   Event({
     required this.id,
@@ -13,5 +15,7 @@ class Event {
     required this.location,
     required this.description,
     required this.imageUrl,
+    this.category,
+    this.ticketUrl,
   });
 }
